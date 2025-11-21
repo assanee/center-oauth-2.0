@@ -1,0 +1,778 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🔐 Device Code Flow Demo - Center OAuth</title>
+    <script>
+        // QR Code generation using API service (more reliable)
+        function generateQRCode(text, elementId) {
+            const qrContainer = document.getElementById(elementId);
+
+            // Use QR Server API as primary method
+            const qrApiUrl = `https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(text)}`;
+
+            qrContainer.innerHTML = `
+                <div class="qr-container">
+                    <img src="${qrApiUrl}" alt="QR Code" style="max-width: 200px; height: auto;"
+                         onerror="showQRFallback('${elementId}', '${text.replace(/'/g, "\\'")}')">
+                    <div style="margin-top: 10px; font-size: 12px; color: #666;">
+                        Scan with your mobile device
+                    </div>
+                </div>
+            `;
+        }
+
+        // Fallback if QR image fails to load
+        function showQRFallback(elementId, text) {
+            const qrContainer = document.getElementById(elementId);
+            qrContainer.innerHTML = `
+                <div class="qr-container" style="background: #f7fafc; border: 2px dashed #cbd5e0;">
+                    <div style="padding: 20px; text-align: center;">
+                        <div style="font-size: 48px; margin-bottom: 10px;">📱</div>
+                        <div style="color: #4a5568; margin-bottom: 15px;">QR Code not available</div>
+                        <div style="font-size: 14px; color: #718096; margin-bottom: 15px;">
+                            Please visit the URL manually:
+                        </div>
+                        <div style="background: white; padding: 10px; border-radius: 5px; word-break: break-all; font-size: 12px;">
+                            ${text}
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+    </script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #333;
+        }
+
+        .container {
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            padding: 40px;
+            max-width: 600px;
+            width: 90%;
+            text-align: center;
+        }
+
+        .logo {
+            font-size: 48px;
+            margin-bottom: 10px;
+        }
+
+        .title {
+            font-size: 28px;
+            font-weight: 700;
+            color: #2d3748;
+            margin-bottom: 10px;
+        }
+
+        .subtitle {
+            color: #718096;
+            font-size: 16px;
+            margin-bottom: 40px;
+        }
+
+        .step-indicator {
+            display: flex;
+            justify-content: center;
+            margin-bottom: 40px;
+        }
+
+        .step {
+            display: flex;
+            align-items: center;
+            color: #a0aec0;
+            font-size: 14px;
+            font-weight: 600;
+        }
+
+        .step.active {
+            color: #4299e1;
+        }
+
+        .step.completed {
+            color: #48bb78;
+        }
+
+        .step-number {
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            background: #e2e8f0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-right: 10px;
+            font-weight: bold;
+            font-size: 14px;
+        }
+
+        .step.active .step-number {
+            background: #4299e1;
+            color: white;
+        }
+
+        .step.completed .step-number {
+            background: #48bb78;
+            color: white;
+        }
+
+        .step:not(:last-child)::after {
+            content: '';
+            width: 40px;
+            height: 2px;
+            background: #e2e8f0;
+            margin: 0 20px;
+        }
+
+        .step.completed:not(:last-child)::after {
+            background: #48bb78;
+        }
+
+        .content-section {
+            display: none;
+            animation: fadeIn 0.5s ease-in;
+        }
+
+        .content-section.active {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            border-radius: 50px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-decoration: none;
+            display: inline-block;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(0,0,0,0.2);
+        }
+
+        .btn:disabled {
+            background: #a0aec0;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .auth-card {
+            background: #f7fafc;
+            border-radius: 15px;
+            padding: 30px;
+            margin: 20px 0;
+        }
+
+        .user-code {
+            font-size: 36px;
+            font-weight: 900;
+            color: #2d3748;
+            letter-spacing: 8px;
+            margin: 20px 0;
+            padding: 20px;
+            background: white;
+            border-radius: 10px;
+            border: 2px dashed #4299e1;
+            font-family: 'Courier New', monospace;
+        }
+
+        .verification-url {
+            color: #4299e1;
+            font-weight: 600;
+            text-decoration: none;
+            font-size: 18px;
+        }
+
+        .verification-url:hover {
+            text-decoration: underline;
+        }
+
+        .qr-container {
+            margin: 30px 0;
+            padding: 20px;
+            background: white;
+            border-radius: 15px;
+            display: inline-block;
+        }
+
+        .polling-status {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 15px;
+            margin: 30px 0;
+            padding: 20px;
+            background: #fff5b4;
+            border-radius: 10px;
+            border-left: 4px solid #f6e05e;
+        }
+
+        .spinner {
+            width: 20px;
+            height: 20px;
+            border: 2px solid #f6e05e;
+            border-top: 2px solid #d69e2e;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .success-card {
+            background: linear-gradient(135deg, #48bb78 0%, #38a169 100%);
+            color: white;
+            border-radius: 15px;
+            padding: 40px;
+            margin: 20px 0;
+        }
+
+        .success-icon {
+            font-size: 64px;
+            margin-bottom: 20px;
+        }
+
+        .token-info {
+            background: rgba(255,255,255,0.1);
+            border-radius: 10px;
+            padding: 20px;
+            margin: 20px 0;
+            text-align: left;
+        }
+
+        .token-info pre {
+            font-size: 12px;
+            white-space: pre-wrap;
+            word-break: break-all;
+        }
+
+        .error-card {
+            background: #fed7d7;
+            color: #c53030;
+            border-radius: 10px;
+            padding: 20px;
+            margin: 20px 0;
+        }
+
+        .instructions {
+            background: #ebf8ff;
+            border-radius: 10px;
+            padding: 20px;
+            margin: 20px 0;
+            text-align: left;
+        }
+
+        .instructions h3 {
+            color: #2b6cb0;
+            margin-bottom: 15px;
+        }
+
+        .instructions ol {
+            padding-left: 20px;
+        }
+
+        .instructions li {
+            margin: 10px 0;
+            line-height: 1.6;
+        }
+
+        .config-section {
+            text-align: left;
+            margin-bottom: 30px;
+        }
+
+        .config-input {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e2e8f0;
+            border-radius: 8px;
+            font-size: 14px;
+            margin: 5px 0;
+        }
+
+        .config-input:focus {
+            outline: none;
+            border-color: #4299e1;
+        }
+
+        .info-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            margin: 20px 0;
+        }
+
+        .info-item {
+            text-align: left;
+        }
+
+        .info-label {
+            font-size: 12px;
+            color: #718096;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 5px;
+        }
+
+        .info-value {
+            font-weight: 600;
+            color: #2d3748;
+        }
+
+        .countdown {
+            font-size: 18px;
+            font-weight: 700;
+            color: #e53e3e;
+            margin: 10px 0;
+        }
+
+        .polling-status-hidden {
+            display: none !important;
+        }
+
+        .btn-cancel {
+            background: #e53e3e !important;
+        }
+
+        .qr-caption {
+            margin-top: 10px;
+            color: #718096;
+            font-size: 14px;
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                padding: 20px;
+            }
+
+            .user-code {
+                font-size: 24px;
+                letter-spacing: 4px;
+            }
+
+            .info-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .step-indicator {
+                flex-direction: column;
+                gap: 10px;
+            }
+
+            .step:not(:last-child)::after {
+                display: none;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <div class="logo">🔐</div>
+        <h1 class="title">Device Code Flow Demo</h1>
+        <p class="subtitle">Secure authentication for devices without keyboards</p>
+
+        <!-- Step Indicator -->
+        <div class="step-indicator">
+            <div class="step completed" id="step-1">
+                <div class="step-number">1</div>
+                <span>Configure</span>
+            </div>
+            <div class="step" id="step-2">
+                <div class="step-number">2</div>
+                <span>Authorize</span>
+            </div>
+            <div class="step" id="step-3">
+                <div class="step-number">3</div>
+                <span>Complete</span>
+            </div>
+        </div>
+
+        <!-- Configuration Section -->
+        <div class="content-section active" id="config-section">
+            <div class="config-section">
+                <h3>⚙️ Configuration</h3>
+                <label class="info-label">OAuth Server URL</label>
+                <input type="url" class="config-input" id="server-url" value="http://localhost:3001" placeholder="http://localhost:3001">
+
+                <label class="info-label">Client ID</label>
+                <input type="text" class="config-input" id="client-id" value="demo-server-client" placeholder="your-client-id">
+
+                <label class="info-label">Client Secret (optional)</label>
+                <input type="password" class="config-input" id="client-secret" value="demo-secret-123" placeholder="leave empty for public clients">
+
+                <label class="info-label">Scope (optional)</label>
+                <input type="text" class="config-input" id="scope" value="openid profile email" placeholder="openid profile email">
+            </div>
+
+            <button type="button" class="btn" onclick="startDeviceAuth()">
+                🚀 Start Device Authorization
+            </button>
+        </div>
+
+        <!-- Authorization Section -->
+        <div class="content-section" id="auth-section">
+            <div class="auth-card">
+                <h2>📱 Authorization Required</h2>
+                <p>Follow these steps to complete authentication:</p>
+
+                <div class="instructions">
+                    <h3>📋 Instructions</h3>
+                    <ol>
+                        <li><strong>Visit the URL below</strong> on your phone or computer</li>
+                        <li><strong>Enter the user code</strong> when prompted</li>
+                        <li><strong>Grant permission</strong> to the application</li>
+                        <li><strong>Wait</strong> for automatic completion</li>
+                    </ol>
+                </div>
+
+                <div class="info-grid">
+                    <div class="info-item">
+                        <div class="info-label">Verification URL</div>
+                        <a href="#" id="verification-url" class="verification-url" target="_blank"></a>
+                    </div>
+                    <div class="info-item">
+                        <div class="info-label">User Code</div>
+                        <div class="user-code" id="user-code">------</div>
+                    </div>
+                </div>
+
+                <div id="qr-container">
+                    <!-- QR Code will be generated here by JavaScript -->
+                    <div class="qr-container" style="background: #f7fafc; border: 2px dashed #cbd5e0;">
+                        <div style="padding: 20px; text-align: center;">
+                            <div style="font-size: 24px; margin-bottom: 10px;">⏳</div>
+                            <div style="color: #4a5568;">Generating QR Code...</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="info-grid">
+                    <div class="info-item">
+                        <div class="info-label">Expires In</div>
+                        <div class="countdown" id="countdown">--:--</div>
+                    </div>
+                    <div class="info-item">
+                        <div class="info-label">Polling Interval</div>
+                        <div class="info-value" id="poll-interval">-- seconds</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="polling-status polling-status-hidden" id="polling-status">
+                <div class="spinner"></div>
+                <span id="polling-message">⏳ Waiting for authorization...</span>
+            </div>
+
+            <button type="button" class="btn btn-cancel" onclick="cancelAuth()">
+                ❌ Cancel
+            </button>
+        </div>
+
+        <!-- Success Section -->
+        <div class="content-section" id="success-section">
+            <div class="success-card">
+                <div class="success-icon">✅</div>
+                <h2>Authentication Successful!</h2>
+                <p>You have been successfully authenticated</p>
+
+                <div class="token-info" id="token-info">
+                    <h3>🔑 Token Information</h3>
+                    <pre id="token-data"></pre>
+                </div>
+            </div>
+
+            <button type="button" class="btn" onclick="startOver()">
+                🔄 Try Again
+            </button>
+        </div>
+
+        <!-- Error Section -->
+        <div class="content-section" id="error-section">
+            <div class="error-card">
+                <h2>❌ Authentication Failed</h2>
+                <p id="error-message">An error occurred during authentication</p>
+            </div>
+
+            <button type="button" class="btn" onclick="startOver()">
+                🔄 Try Again
+            </button>
+        </div>
+    </div>
+
+    <script>
+        let authData = null;
+        let pollingInterval = null;
+        let countdownInterval = null;
+        let expiresAt = null;
+
+        // Device Code Auth Class
+        class DeviceCodeAuth {
+            constructor(clientId, baseUrl = 'http://localhost:3001') {
+                this.clientId = clientId;
+                this.baseUrl = baseUrl;
+            }
+
+            async startDeviceAuth(scope = 'openid profile email') {
+                const response = await fetch(`${this.baseUrl}/oauth/device_authorization`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        client_id: this.clientId,
+                        scope: scope
+                    })
+                });
+
+                if (!response.ok) {
+                    const error = await response.json();
+                    const errorMessage = error.error_description || error.message || error.error || response.statusText;
+                    throw new Error(`Device authorization failed: ${errorMessage}`);
+                }
+
+                return response.json();
+            }
+
+            async pollForToken(deviceCode, interval = 5, clientSecret = null) {
+                return new Promise((resolve, reject) => {
+                    const poll = async () => {
+                        try {
+                            const requestBody = {
+                                grant_type: 'urn:ietf:params:oauth:grant-type:device_code',
+                                device_code: deviceCode,
+                                client_id: this.clientId
+                            };
+
+                            // Add client secret if provided (for confidential clients)
+                            if (clientSecret) {
+                                requestBody.client_secret = clientSecret;
+                            }
+
+                            const response = await fetch(`${this.baseUrl}/oauth/token`, {
+                                method: 'POST',
+                                headers: {
+                                    'Content-Type': 'application/json',
+                                },
+                                body: JSON.stringify(requestBody)
+                            });
+
+                            const data = await response.json();
+
+                            if (response.ok) {
+                                resolve(data);
+                            } else if (data.error === 'authorization_pending' ||
+                                     (data.error && data.error.message && data.error.message.toLowerCase().includes('authorization pending'))) {
+                                updatePollingStatus('⏳ Waiting for user authorization...');
+                            } else if (data.error === 'slow_down' ||
+                                     (data.error && data.error.message && data.error.message.toLowerCase().includes('slow down'))) {
+                                updatePollingStatus('🐌 Slowing down polling rate...');
+                            } else {
+                                // Handle nested error structure from API
+                                let errorMessage = 'Unknown error';
+                                if (data.error && data.error.message) {
+                                    errorMessage = data.error.message;
+                                } else if (data.error_description) {
+                                    errorMessage = data.error_description;
+                                } else if (data.message) {
+                                    errorMessage = data.message;
+                                } else if (data.error) {
+                                    errorMessage = typeof data.error === 'string' ? data.error : JSON.stringify(data.error);
+                                }
+
+                                reject(new Error(`Authorization failed: ${errorMessage}`));
+                            }
+                        } catch (error) {
+                            console.error('Polling error:', error);
+                            updatePollingStatus(`🔄 Polling error: ${error.message}`);
+                        }
+                    };
+
+                    pollingInterval = setInterval(poll, interval * 1000);
+                    poll(); // First poll immediately
+                });
+            }
+        }
+
+        async function startDeviceAuth() {
+            try {
+                const serverUrl = document.getElementById('server-url').value;
+                const clientId = document.getElementById('client-id').value;
+                const scope = document.getElementById('scope').value;
+
+                if (!serverUrl || !clientId) {
+                    alert('Please provide Server URL and Client ID');
+                    return;
+                }
+
+                const auth = new DeviceCodeAuth(clientId, serverUrl);
+                authData = await auth.startDeviceAuth(scope);
+
+                console.log('🔐 Device Authorization Response:', authData);
+
+                displayAuthData();
+                showSection('auth-section');
+                updateStepIndicator(2);
+
+                // Start polling
+                startPolling();
+
+            } catch (error) {
+                console.error('Device auth error:', error);
+                const errorMessage = error.message || JSON.stringify(error) || 'An unknown error occurred';
+                showError(errorMessage);
+            }
+        }
+
+        function displayAuthData() {
+            document.getElementById('verification-url').href = authData.verification_uri_complete;
+            document.getElementById('verification-url').textContent = authData.verification_uri;
+            document.getElementById('user-code').textContent = authData.user_code;
+            document.getElementById('poll-interval').textContent = `${authData.interval} seconds`;
+
+            // Generate QR Code using API service
+            generateQRCode(authData.verification_uri_complete, 'qr-container');
+
+            // Start countdown
+            expiresAt = Date.now() + (authData.expires_in * 1000);
+            startCountdown();
+        }
+
+        function startPolling() {
+            const auth = new DeviceCodeAuth(
+                document.getElementById('client-id').value,
+                document.getElementById('server-url').value
+            );
+
+            document.getElementById('polling-status').classList.remove('polling-status-hidden');
+            updatePollingStatus('🔄 Starting authorization polling...');
+
+            const clientSecret = document.getElementById('client-secret').value;
+
+            auth.pollForToken(authData.device_code, authData.interval, clientSecret || null)
+                .then(tokens => {
+                    stopPolling();
+                    showSuccess(tokens);
+                })
+                .catch(error => {
+                    console.error('Polling error:', error);
+                    stopPolling();
+                    const errorMessage = error.message || JSON.stringify(error) || 'Polling failed';
+                    showError(errorMessage);
+                });
+        }
+
+        function stopPolling() {
+            if (pollingInterval) {
+                clearInterval(pollingInterval);
+                pollingInterval = null;
+            }
+            if (countdownInterval) {
+                clearInterval(countdownInterval);
+                countdownInterval = null;
+            }
+            document.getElementById('polling-status').classList.add('polling-status-hidden');
+        }
+
+        function startCountdown() {
+            countdownInterval = setInterval(() => {
+                const now = Date.now();
+                const remaining = Math.max(0, expiresAt - now);
+
+                if (remaining === 0) {
+                    clearInterval(countdownInterval);
+                    showError('Device code expired. Please try again.');
+                    return;
+                }
+
+                const minutes = Math.floor(remaining / 60000);
+                const seconds = Math.floor((remaining % 60000) / 1000);
+                document.getElementById('countdown').textContent =
+                    `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+            }, 1000);
+        }
+
+        function updatePollingStatus(message) {
+            document.getElementById('polling-message').textContent = message;
+        }
+
+        function showSuccess(tokens) {
+            document.getElementById('token-data').textContent = JSON.stringify(tokens, null, 2);
+            showSection('success-section');
+            updateStepIndicator(3);
+        }
+
+        function showError(message) {
+            document.getElementById('error-message').textContent = message;
+            showSection('error-section');
+        }
+
+        function showSection(sectionId) {
+            document.querySelectorAll('.content-section').forEach(section => {
+                section.classList.remove('active');
+            });
+            document.getElementById(sectionId).classList.add('active');
+        }
+
+        function updateStepIndicator(activeStep) {
+            for (let i = 1; i <= 3; i++) {
+                const step = document.getElementById(`step-${i}`);
+                step.classList.remove('active', 'completed');
+
+                if (i < activeStep) {
+                    step.classList.add('completed');
+                } else if (i === activeStep) {
+                    step.classList.add('active');
+                }
+            }
+        }
+
+        function cancelAuth() {
+            stopPolling();
+            showSection('config-section');
+            updateStepIndicator(1);
+        }
+
+        function startOver() {
+            stopPolling();
+            authData = null;
+            showSection('config-section');
+            updateStepIndicator(1);
+        }
+
+        // Auto-focus on client ID input
+        document.addEventListener('DOMContentLoaded', () => {
+            document.getElementById('client-id').focus();
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,10 @@
+{
+  "extends": "@center/eslint-config",
+  "root": true,
+  "ignorePatterns": [
+    "node_modules/",
+    "dist/",
+    ".next/",
+    "coverage/"
+  ]
+}

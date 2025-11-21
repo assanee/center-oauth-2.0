@@ -1,0 +1,33 @@
+{
+  "name": "center-oauth-2.0",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Center OAuth 2.0 Authentication System",
+  "engines": {
+    "node": ">=20.0.0",
+    "pnpm": ">=8.0.0"
+  },
+  "scripts": {
+    "dev": "turbo dev",
+    "dev:web": "pnpm --filter web dev",
+    "dev:client": "pnpm --filter client dev",
+    "dev:api": "pnpm --filter api dev",
+    "build": "turbo build",
+    "test": "turbo test",
+    "lint": "turbo lint",
+    "typecheck": "turbo typecheck",
+    "db:migrate": "pnpm --filter api db:migrate",
+    "db:seed": "pnpm --filter api db:seed"
+  },
+  "keywords": ["oauth2", "authentication", "center", "nestjs", "nextjs"],
+  "author": "Center Team",
+  "license": "MIT",
+  "packageManager": "pnpm@10.17.1",
+  "devDependencies": {
+    "turbo": "^2.0.0",
+    "typescript": "^5.0.0",
+    "prettier": "^3.0.0",
+    "eslint": "^8.0.0",
+    "@center/eslint-config": "latest"
+  }
+}

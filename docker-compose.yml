@@ -1,0 +1,155 @@
+version: '3.8'
+
+services:
+  # PostgreSQL Database
+  postgres:
+    image: postgres:15-alpine
+    container_name: center-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: center_oauth
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d center_oauth"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - center-network
+
+  # Redis Cache
+  redis:
+    image: redis:7-alpine
+    container_name: center-redis
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+    command: redis-server --appendonly yes
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - center-network
+
+  # API Service
+  api:
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+    container_name: center-api
+    restart: unless-stopped
+    ports:
+      - "3001:3001"
+    environment:
+      NODE_ENV: production
+      PORT: 3001
+      
+      # Database Configuration
+      DATABASE_TYPE: postgres
+      DATABASE_HOST: postgres
+      DATABASE_PORT: 5432
+      DATABASE_USERNAME: postgres
+      DATABASE_PASSWORD: postgres
+      DATABASE_NAME: center_oauth
+      DATABASE_SYNC: "false"
+      DATABASE_LOGGING: "false"
+      
+      # Redis Configuration
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+
+      # JWT Configuration (RSA keypair - PS256)
+      JWT_ACCESS_EXPIRES_IN: 15m
+      JWT_REFRESH_EXPIRES_IN: 7d
+      JWT_ALG: PS256
+      JWT_ISS: center.api
+      JWT_AUD: center.com
+      # Note: JWT_PRIVATE_KEY_PEM and JWT_PUBLIC_KEY_PEM should be provided via Docker secrets
+      # For development, the keys are loaded from .env file
+      
+      # OAuth Configuration
+      OAUTH_ISSUER: http://localhost:3001
+      OAUTH_AUTHORIZE_URL: http://localhost:3001/oauth/authorize
+      OAUTH_TOKEN_URL: http://localhost:3001/oauth/token
+      OAUTH_USERINFO_URL: http://localhost:3001/oauth/userinfo
+      OAUTH_JWKS_URL: http://localhost:3001/.well-known/jwks.json
+      
+      # Email Configuration (Development)
+      EMAIL_FROM: noreply@center.com
+      EMAIL_SERVICE: smtp
+      SMTP_HOST: mailhog
+      SMTP_PORT: 1025
+      SMTP_SECURE: "false"
+      SMTP_USERNAME: ""
+      SMTP_PASSWORD: ""
+      
+      # Security Configuration
+      BCRYPT_ROUNDS: 12
+      MAX_LOGIN_ATTEMPTS: 5
+      LOCKOUT_TIME: 900000
+      
+      # Rate Limiting
+      THROTTLE_TTL: 60000
+      THROTTLE_LIMIT: 100
+      
+      # CORS Configuration
+      CORS_ORIGIN: http://localhost:3000
+      
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - center-network
+
+  # Web Application
+  web:
+    build:
+      context: .
+      dockerfile: apps/web/Dockerfile
+    container_name: center-web
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    environment:
+      NODE_ENV: production
+      NEXT_PUBLIC_API_URL: http://localhost:3001
+      NEXT_PUBLIC_OAUTH_CLIENT_ID: demo-client-id
+      NEXT_PUBLIC_OAUTH_REDIRECT_URI: http://localhost:3000/auth/callback
+      NEXTAUTH_URL: http://localhost:3000
+      NEXTAUTH_SECRET: your-super-secure-nextauth-secret-change-this-in-production
+    depends_on:
+      - api
+    networks:
+      - center-network
+
+  # MailHog (Development Email Testing)
+  mailhog:
+    image: mailhog/mailhog:latest
+    container_name: center-mailhog
+    restart: unless-stopped
+    ports:
+      - "1025:1025" # SMTP port
+      - "8025:8025" # Web interface
+    networks:
+      - center-network
+
+volumes:
+  postgres_data:
+    driver: local
+  redis_data:
+    driver: local
+
+networks:
+  center-network:
+    driver: bridge

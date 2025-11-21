@@ -1,0 +1,133 @@
+@import "tailwindcss";
+
+:root {
+  --background: #ffffff;
+  --foreground: #000000;
+
+  /* Custom color palette */
+  --color-lighter: #F7FF99;
+  --color-light: #E2FF00;
+  --color-main: #000000;
+  --color-dark: #BFDB00;
+  --color-darker: #667A00;
+  --contrast-text: #FFFFFF;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --background: #0a0a0a;
+    --foreground: #ededed;
+  }
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+  font-family: Arial, Helvetica, sans-serif;
+}
+
+/* Ensure input text has proper contrast */
+input,
+textarea {
+  color: var(--color-main); /* Black text for actual input */
+}
+
+/* Ensure placeholder text has correct styling - lighter than input text */
+input::placeholder,
+textarea::placeholder {
+  color: var(--color-darker); /* Darker green for placeholder */
+  opacity: 0.7;
+}
+
+/* For Firefox compatibility */
+input::-moz-placeholder,
+textarea::-moz-placeholder {
+  color: var(--color-darker);
+  opacity: 0.7;
+}
+
+input:-ms-input-placeholder,
+textarea:-ms-input-placeholder {
+  color: var(--color-darker);
+  opacity: 0.7;
+}
+
+/* Override default color classes with better contrast */
+.text-gray-600 { color: #4a5568 !important; }
+.text-gray-700 { color: #2d3748 !important; }
+.text-gray-900 { color: #1a202c !important; }
+.text-gray-500 { color: #718096 !important; }
+
+.text-blue-600 { color: #2563eb !important; }
+.text-blue-500 { color: #3b82f6 !important; }
+.text-blue-800 { color: #1e40af !important; }
+
+/* ใช้สีเขียวเข้มสำหรับข้อความที่ต้องการเน้น แต่ยังอ่านง่าย */
+.text-green-600 { color: var(--color-darker) !important; }
+.text-green-500 { color: var(--color-darker) !important; opacity: 0.9; }
+
+/* ข้อความเหลืองให้ใช้สีเข้มแทน */
+.text-yellow-600 { color: #d97706 !important; }
+.text-yellow-500 { color: #f59e0b !important; }
+
+.bg-gray-50 { background-color: #f7fafc !important; }
+.bg-gray-100 { background-color: #edf2f7 !important; }
+.bg-gray-200 { background-color: #e2e8f0 !important; }
+.bg-gray-300 { background-color: #cbd5e0 !important; }
+
+.bg-blue-50 { background-color: rgba(247, 255, 153, 0.3) !important; }
+.bg-blue-100 { background-color: rgba(247, 255, 153, 0.5) !important; }
+.bg-blue-600 { background-color: var(--color-light) !important; }
+.bg-blue-700 { background-color: var(--color-dark) !important; }
+
+.border-gray-200 { border-color: #e2e8f0 !important; }
+.border-gray-300 { border-color: #cbd5e0 !important; }
+.border-blue-200 { border-color: rgba(191, 219, 0, 0.3) !important; }
+.border-blue-500 { border-color: var(--color-dark) !important; }
+
+.hover\:bg-gray-50:hover { background-color: #f7fafc !important; }
+.hover\:bg-gray-100:hover { background-color: #edf2f7 !important; }
+.hover\:bg-blue-700:hover { background-color: var(--color-dark) !important; }
+
+.focus\:ring-blue-500:focus { box-shadow: 0 0 0 3px rgba(191, 219, 0, 0.3) !important; }
+.focus\:ring-blue-200:focus { box-shadow: 0 0 0 3px rgba(191, 219, 0, 0.2) !important; }
+
+.hover\:text-blue-600:hover { color: var(--color-dark) !important; }
+.hover\:text-blue-500:hover { color: var(--color-dark) !important; }
+
+/* Code blocks and syntax highlighting */
+code .text-blue-600,
+code.text-blue-600 {
+  color: #1d4ed8 !important;
+  background-color: rgba(59, 130, 246, 0.1) !important;
+  padding: 2px 6px !important;
+  border-radius: 4px !important;
+}
+
+/* Method badges สำหรับ API endpoints */
+.method-post { color: #059669 !important; font-weight: 600 !important; }
+.method-get { color: #0284c7 !important; font-weight: 600 !important; }
+.method-put { color: #ea580c !important; font-weight: 600 !important; }
+.method-delete { color: #dc2626 !important; font-weight: 600 !important; }
+
+/* Global cursor pointer for interactive elements */
+button,
+a,
+[role="button"],
+[tabindex]:not([tabindex="-1"]),
+input[type="button"],
+input[type="submit"],
+input[type="reset"],
+input[type="checkbox"],
+input[type="radio"],
+select,
+.cursor-pointer {
+  cursor: pointer;
+}

@@ -1,0 +1,49 @@
+node_modules
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.pnpm-debug.log*
+
+.DS_Store
+.env.local
+.env.development.local
+.env.test.local
+.env.production.local
+
+.next/
+.nuxt/
+.cache/
+.parcel-cache/
+dist/
+build/
+out/
+
+coverage/
+.nyc_output/
+
+.vscode/
+.idea/
+
+*.log
+logs/
+
+# Git
+.git/
+.gitignore
+README.md
+LICENSE
+
+# Docker
+Dockerfile
+docker-compose*.yml
+.dockerignore
+
+# Testing
+.jest/
+test/
+**/*.test.*
+**/*.spec.*
+
+# Development
+.env.example
+.env.development
