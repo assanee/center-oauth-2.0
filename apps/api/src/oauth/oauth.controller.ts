@@ -1,8 +1,30 @@
-import { Controller, Get, Post, Body, Query, Param, UseGuards, Req, Res, HttpException, HttpStatus, Ip, Headers } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  Post,
+  Body,
+  Query,
+  Param,
+  UseGuards,
+  Req,
+  Res,
+  HttpException,
+  HttpStatus,
+  Ip,
+  Headers,
+} from '@nestjs/common';
 import type { Response } from 'express';
 import { Throttle, ThrottlerGuard } from '@nestjs/throttler';
 import { OAuthService } from './oauth.service';
-import { AuthorizeDto, TokenDto, RevokeDto, IntrospectDto, DeviceAuthorizationDto, DeviceTokenDto, DeviceVerificationDto } from './dto';
+import {
+  AuthorizeDto,
+  TokenDto,
+  RevokeDto,
+  IntrospectDto,
+  DeviceAuthorizationDto,
+  DeviceTokenDto,
+  DeviceVerificationDto,
+} from './dto';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { JwtRsaService } from '../auth/services/jwt-rsa.service';
 
@@ -28,21 +50,21 @@ export class OAuthController {
     if (!client_id) {
       return res.status(400).json({
         error: 'invalid_request',
-        error_description: 'client_id parameter is required'
+        error_description: 'client_id parameter is required',
       });
     }
 
     if (!redirect_uri) {
       return res.status(400).json({
         error: 'invalid_request',
-        error_description: 'redirect_uri parameter is required'
+        error_description: 'redirect_uri parameter is required',
       });
     }
 
     if (!response_type) {
       return res.status(400).json({
         error: 'invalid_request',
-        error_description: 'response_type parameter is required'
+        error_description: 'response_type parameter is required',
       });
     }
 
@@ -50,7 +72,10 @@ export class OAuthController {
       try {
         const redirectUrl = new URL(redirect_uri);
         redirectUrl.searchParams.set('error', 'unsupported_response_type');
-        redirectUrl.searchParams.set('error_description', 'Only code response type is supported');
+        redirectUrl.searchParams.set(
+          'error_description',
+          'Only code response type is supported',
+        );
         // Sanitize state parameter to prevent XSS
         if (state) {
           const sanitizedState = state.replace(/[<>"']/g, '');
@@ -60,7 +85,7 @@ export class OAuthController {
       } catch (error) {
         return res.status(400).json({
           error: 'invalid_request',
-          error_description: 'Invalid redirect_uri format'
+          error_description: 'Invalid redirect_uri format',
         });
       }
     }
@@ -81,7 +106,7 @@ export class OAuthController {
       } catch (urlError) {
         return res.status(400).json({
           error: 'invalid_client',
-          error_description: error.message
+          error_description: error.message,
         });
       }
     }
@@ -89,7 +114,7 @@ export class OAuthController {
     // Redirect to authorization page with parameters
     const frontendUrl = process.env.FRONTEND_URL || 'http://localhost:3000';
     const authUrl = new URL('/oauth/authorize', frontendUrl);
-    Object.keys(authorizeDto).forEach(key => {
+    Object.keys(authorizeDto).forEach((key) => {
       if (authorizeDto[key]) {
         authUrl.searchParams.set(key, authorizeDto[key]);
       }
@@ -100,9 +125,16 @@ export class OAuthController {
 
   @UseGuards(JwtAuthGuard)
   @Post('authorize')
-  async authorizePost(@Body() authorizeDto: AuthorizeDto, @Req() req, @Res() res: Response) {
+  async authorizePost(
+    @Body() authorizeDto: AuthorizeDto,
+    @Req() req,
+    @Res() res: Response,
+  ) {
     try {
-      const result = await this.oauthService.authorize(authorizeDto, req.user.sub);
+      const result = await this.oauthService.authorize(
+        authorizeDto,
+        req.user.sub,
+      );
 
       // Normal authorization code flow
       const redirectUrl = new URL(authorizeDto.redirect_uri);
@@ -112,13 +144,14 @@ export class OAuthController {
       return res.json({
         redirect_uri: redirectUrl.toString(),
         code: result.code,
-        state: result.state
+        state: result.state,
       });
     } catch (error) {
       const redirectUrl = new URL(authorizeDto.redirect_uri);
       redirectUrl.searchParams.set('error', 'server_error');
       redirectUrl.searchParams.set('error_description', error.message);
-      if (authorizeDto.state) redirectUrl.searchParams.set('state', authorizeDto.state);
+      if (authorizeDto.state)
+        redirectUrl.searchParams.set('state', authorizeDto.state);
 
       return res.status(400).json({
         error: 'authorization_failed',
@@ -127,7 +160,6 @@ export class OAuthController {
       });
     }
   }
-
 
   @Post('token')
   async token(
@@ -144,7 +176,6 @@ export class OAuthController {
     return this.oauthService.createClient(req.user.sub, clientData);
   }
 
-
   @Get('.well-known/jwks.json')
   async jwks() {
     try {
@@ -158,14 +189,14 @@ export class OAuthController {
       return {
         keys: [
           {
-            kty: "RSA",
-            use: "sig",
-            kid: "key-1",
-            alg: "PS256",
-            n: "oAmcyOXv7HzAbouyYA8VFEYU1Y7Bvufbw1lo3c_THz78oLUsQkoaMi4dS7W8CR7CikTZtV3BTkz-qApWtK5bImWegnhzsi7zvyu82xUvRQZZQv2-t2Q827AMsvye5tj3eMl2CtcJjG69ug66QNmEJMSBpOXeY7rW-ETcKlP-NQht-eswwEA17RknNjfA17hkiKEwvSF_MNpPhu5UL5iboKMRBr7A-JtGaZ78W5dK0TUSdgTxswXf0Ap4iE9ykniC7u5typ5iE8b40hQXrxJRTH0Hd7RhqRT8pyU9GL_zAerYFRl58c2ityBm5nusQshGiEzFsAoI4nbHjwXLyOBxRQ",
-            e: "AQAB"
-          }
-        ]
+            kty: 'RSA',
+            use: 'sig',
+            kid: 'key-1',
+            alg: 'PS256',
+            n: 'oAmcyOXv7HzAbouyYA8VFEYU1Y7Bvufbw1lo3c_THz78oLUsQkoaMi4dS7W8CR7CikTZtV3BTkz-qApWtK5bImWegnhzsi7zvyu82xUvRQZZQv2-t2Q827AMsvye5tj3eMl2CtcJjG69ug66QNmEJMSBpOXeY7rW-ETcKlP-NQht-eswwEA17RknNjfA17hkiKEwvSF_MNpPhu5UL5iboKMRBr7A-JtGaZ78W5dK0TUSdgTxswXf0Ap4iE9ykniC7u5typ5iE8b40hQXrxJRTH0Hd7RhqRT8pyU9GL_zAerYFRl58c2ityBm5nusQshGiEzFsAoI4nbHjwXLyOBxRQ',
+            e: 'AQAB',
+          },
+        ],
       };
     }
   }
@@ -181,7 +212,8 @@ export class OAuthController {
     const userInfo: any = { sub };
 
     // Parse scope - it could be a string or array
-    const scopes = typeof scope === 'string' ? scope.split(' ') : (scope || ['openid']);
+    const scopes =
+      typeof scope === 'string' ? scope.split(' ') : scope || ['openid'];
 
     // Always include basic user info for openid scope
     if (scopes.includes('openid')) {
@@ -230,7 +262,10 @@ export class OAuthController {
   // Device Verification Page Helper
   @UseGuards(JwtAuthGuard)
   @Post('device_verification')
-  async verifyDevice(@Req() req, @Body() verificationDto: DeviceVerificationDto) {
+  async verifyDevice(
+    @Req() req,
+    @Body() verificationDto: DeviceVerificationDto,
+  ) {
     return this.oauthService.verifyDeviceCode({
       ...verificationDto,
       user_id: req.user.sub,
@@ -238,7 +273,7 @@ export class OAuthController {
   }
 
   // Enhanced OpenID Configuration
-  @Get('.well-known/openid_configuration')
+  @Get('.well-known/openid-configuration')
   async openidConfiguration() {
     const baseUrl = process.env.API_URL || 'http://localhost:3001';
 
@@ -258,23 +293,23 @@ export class OAuthController {
         'client_credentials',
         'refresh_token',
         'urn:ietf:params:oauth:grant-type:device_code',
-        'urn:ietf:params:oauth:grant-type:jwt-bearer'
+        'urn:ietf:params:oauth:grant-type:jwt-bearer',
       ],
       token_endpoint_auth_methods_supported: [
         'client_secret_post',
         'client_secret_basic',
-        'private_key_jwt'
+        'private_key_jwt',
       ],
       code_challenge_methods_supported: ['plain', 'S256'],
       subject_types_supported: ['public'],
       id_token_signing_alg_values_supported: ['RS256'],
       revocation_endpoint_auth_methods_supported: [
         'client_secret_post',
-        'client_secret_basic'
+        'client_secret_basic',
       ],
       introspection_endpoint_auth_methods_supported: [
         'client_secret_post',
-        'client_secret_basic'
+        'client_secret_basic',
       ],
     };
   }

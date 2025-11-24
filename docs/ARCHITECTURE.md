@@ -101,7 +101,7 @@ center-oauth-2.0/
 
 #### apps/client - OAuth Client Test App
 
-**Technology**: Next.js 15 + React 18 + TypeScript
+**Technology**: Next.js 15 + React 19 + TypeScript
 
 **Port**: 4000
 
@@ -202,7 +202,7 @@ pnpm --filter client build        # Produces .next/
 
 ### Database & ORM
 
-- **PostgreSQL 15+**: Primary data store
+- **PostgreSQL 17+**: Primary data store
   - ACID transactions
   - JSON/JSONB support for flexible schemas
   - Advanced indexing (B-tree, GiST)

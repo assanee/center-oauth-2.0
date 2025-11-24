@@ -16,7 +16,7 @@
 #### AWS RDS PostgreSQL
 ```bash
 # ตั้งค่าใน AWS Console
-- Engine: PostgreSQL 15
+- Engine: PostgreSQL 17
 - Instance class: db.t3.medium (ขึ้นไป)
 - Storage: 100 GB SSD
 - Multi-AZ: Yes
@@ -26,7 +26,7 @@
 #### Google Cloud SQL
 ```bash
 # ตั้งค่าใน GCP Console
-- Database version: PostgreSQL 15
+- Database version: PostgreSQL 17
 - Machine type: db-n1-standard-2 (ขึ้นไป)
 - Storage: 100 GB SSD
 - High availability: Regional
@@ -36,7 +36,7 @@
 #### DigitalOcean Managed Database
 ```bash
 # ตั้งค่าใน DO Console
-- Database engine: PostgreSQL 15
+- Database engine: PostgreSQL 17
 - Plan: Basic (2 vCPU, 4 GB RAM ขึ้นไป)
 - Datacenter: ใกล้ที่สุดกับ API server
 ```
@@ -48,11 +48,11 @@
 # Update package list
 sudo apt update
 
-# Install PostgreSQL 15
+# Install PostgreSQL 17
 sudo sh -c 'echo "deb http://apt.postgresql.org/pub/repos/apt $(lsb_release -cs)-pgdg main" > /etc/apt/sources.list.d/pgdg.list'
 wget -qO- https://www.postgresql.org/media/keys/ACCC4CF8.asc | sudo tee /etc/apt/trusted.gpg.d/pgdg.asc &>/dev/null
 sudo apt update
-sudo apt install postgresql-15 postgresql-contrib-15 -y
+sudo apt install postgresql-17 postgresql-contrib-17 -y
 
 # Start and enable PostgreSQL
 sudo systemctl start postgresql
@@ -79,8 +79,8 @@ CREATE EXTENSION IF NOT EXISTS "uuid-ossp";
 
 #### ตั้งค่าความปลอดภัย PostgreSQL
 ```bash
-# แก้ไข /etc/postgresql/15/main/postgresql.conf
-sudo nano /etc/postgresql/15/main/postgresql.conf
+# แก้ไข /etc/postgresql/17/main/postgresql.conf
+sudo nano /etc/postgresql/17/main/postgresql.conf
 
 # เปลี่ยนค่าเหล่านี้:
 listen_addresses = 'localhost'  # หรือ IP ของ API server
@@ -94,8 +94,8 @@ default_statistics_target = 100
 random_page_cost = 1.1
 effective_io_concurrency = 200
 
-# แก้ไข /etc/postgresql/15/main/pg_hba.conf
-sudo nano /etc/postgresql/15/main/pg_hba.conf
+# แก้ไข /etc/postgresql/17/main/pg_hba.conf
+sudo nano /etc/postgresql/17/main/pg_hba.conf
 
 # เพิ่มบรรทัดนี้ (เปลี่ยน IP ตามจริง)
 host    center_oauth_prod    center_admin    10.0.0.0/24    scram-sha-256

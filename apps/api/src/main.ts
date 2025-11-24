@@ -1,20 +1,37 @@
 import { NestFactory } from '@nestjs/core';
-import { ValidationPipe, Logger } from '@nestjs/common';
+import { ValidationPipe, Logger, BadRequestException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { SwaggerModule, DocumentBuilder } from '@nestjs/swagger';
 import helmet from 'helmet';
 import cookieParser from 'cookie-parser';
+import compression from 'compression';
 import { AppModule } from './app.module';
 import { AllExceptionsFilter } from './common/filters/all-exceptions.filter';
-import { LoggingInterceptor } from './common/interceptors/logging.interceptor';
+import { EnhancedLoggingInterceptor } from './common/interceptors/enhanced-logging.interceptor';
+import { RateLimitHeadersInterceptor } from './common/interceptors/rate-limit-headers.interceptor';
+import { SanitizationPipe } from './common/pipes/sanitization.pipe';
+import { WinstonLoggerService } from './common/services/winston-logger.service';
 
 async function bootstrap() {
   const logger = new Logger('Bootstrap');
-  const app = await NestFactory.create(AppModule);
+  const app = await NestFactory.create(AppModule, {
+    bufferLogs: true,
+  });
   const configService = app.get(ConfigService);
+
+  // Setup Winston logger
+  const winstonLogger = app.get(WinstonLoggerService);
+  winstonLogger.setContext('NestApplication');
+  app.useLogger(winstonLogger);
+
+  // API Versioning - prefix all routes with /api/v1
+  app.setGlobalPrefix('api/v1');
 
   // Cookie parser middleware
   app.use(cookieParser());
+
+  // Response compression for better performance
+  app.use(compression());
 
   // Security headers with hardened CSP
   const isProduction = configService.get('NODE_ENV') === 'production';
@@ -36,6 +53,7 @@ async function bootstrap() {
           frameAncestors: ["'none'"], // Prevent clickjacking
           baseUri: ["'self'"], // Restrict <base> tag URLs
           formAction: ["'self'"], // Restrict form submissions
+          reportUri: '/csp-report', // CSP violation reporting endpoint
           ...(isProduction && { upgradeInsecureRequests: [] }), // Force HTTPS in production
         },
       },
@@ -51,30 +69,44 @@ async function bootstrap() {
       referrerPolicy: { policy: 'strict-origin-when-cross-origin' }, // Referrer-Policy
       hidePoweredBy: true, // Remove X-Powered-By header
       permittedCrossDomainPolicies: { permittedPolicies: 'none' }, // X-Permitted-Cross-Domain-Policies
-    })
+    }),
   );
 
   // Global pipes
   app.useGlobalPipes(
+    // Input sanitization to prevent XSS attacks
+    new SanitizationPipe(),
+    // Validation with improved error handling
     new ValidationPipe({
       whitelist: true,
       forbidNonWhitelisted: true,
       transform: true,
-      disableErrorMessages: configService.get('NODE_ENV') === 'production',
-    })
+      // Return user-friendly error messages in production instead of disabling
+      exceptionFactory: (errors) => {
+        if (configService.get('NODE_ENV') === 'production') {
+          return new BadRequestException(
+            'Validation failed. Please check your input.',
+          );
+        }
+        return new BadRequestException(errors);
+      },
+    }),
   );
 
   // Global filters
   app.useGlobalFilters(new AllExceptionsFilter(configService));
 
   // Global interceptors
-  app.useGlobalInterceptors(new LoggingInterceptor());
+  app.useGlobalInterceptors(
+    new EnhancedLoggingInterceptor(winstonLogger),
+    new RateLimitHeadersInterceptor(),
+  );
 
   // CORS Configuration
   const corsOrigin = configService.get('CORS_ORIGIN', 'http://localhost:3000');
   const origins = Array.isArray(corsOrigin)
     ? corsOrigin
-    : corsOrigin.split(',').map(origin => origin.trim());
+    : corsOrigin.split(',').map((origin) => origin.trim());
   app.enableCors({
     origin: origins,
     methods: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'OPTIONS'],
@@ -95,7 +127,9 @@ async function bootstrap() {
   if (configService.get('NODE_ENV') !== 'production') {
     const config = new DocumentBuilder()
       .setTitle('Center OAuth 2.0 API')
-      .setDescription('Modern OAuth 2.0 Authentication System API Documentation')
+      .setDescription(
+        'Modern OAuth 2.0 Authentication System API Documentation',
+      )
       .setVersion('1.0')
       .addBearerAuth(
         {

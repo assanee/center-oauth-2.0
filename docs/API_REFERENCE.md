@@ -220,7 +220,92 @@ Get current authenticated user profile.
 
 ---
 
+### 1.6 Verify Email
+
+Verify user email address using verification token.
+
+**Endpoint**: `POST /auth/verify-email`
+**Authentication**: None
+
+**Request Body**:
+```json
+{
+  "token": "email_verification_token_here"
+}
+```
+
+**Response**: `200 OK`
+```json
+{
+  "message": "Email verified successfully"
+}
+```
+
+**Error Responses**:
+- `400 Bad Request` - Token is required
+- `401 Unauthorized` - Invalid or expired token
+
+---
+
+### 1.7 Forgot Password
+
+Request password reset email.
+
+**Endpoint**: `POST /auth/forgot-password`
+**Authentication**: None
+
+**Request Body**:
+```json
+{
+  "email": "user@example.com"
+}
+```
+
+**Response**: `200 OK`
+```json
+{
+  "message": "If your email exists in our system, you will receive a password reset link"
+}
+```
+
+**Implementation Details**:
+- Always returns success message (prevents email enumeration)
+- Email contains time-limited reset token
+- Token expires after 1 hour
+
+---
+
+### 1.8 Reset Password
+
+Reset password using reset token.
+
+**Endpoint**: `POST /auth/reset-password`
+**Authentication**: None
+
+**Request Body**:
+```json
+{
+  "token": "password_reset_token_here",
+  "newPassword": "NewSecurePassword123!"
+}
+```
+
+**Response**: `200 OK`
+```json
+{
+  "message": "Password reset successfully. Please login with your new password."
+}
+```
+
+**Error Responses**:
+- `400 Bad Request` - Token and new password are required
+- `400 Bad Request` - Password must be at least 8 characters long
+- `401 Unauthorized` - Invalid or expired token
+
+---
+
 ## 2. Multi-Factor Authentication (MFA)
+
 
 ### 2.1 Setup TOTP
 
@@ -759,7 +844,40 @@ Get security event history for current user.
 
 ---
 
-## 7. OAuth 2.0 Authorization
+## 7. Admin Endpoints
+
+### 7.1 Migrate TOTP Secrets  
+
+Encrypt existing plaintext TOTP secrets with AES-256-GCM (admin only).
+
+**Endpoint**: `POST /auth/admin/migrate-totp-secrets`
+**Authentication**: JWT Required (Super Admin role only)
+
+**Response**: `200 OK`
+```json
+{
+  "message": "TOTP secrets migration completed",
+  "results": {
+    "total": 150,
+    "migrated": 148,
+    "failed": 2,
+    "alreadyEncrypted": 0
+  },
+  "security_note": "All TOTP secrets are now encrypted with AES-256-GCM",
+  "timestamp": "2025-01-20T14:22:00Z"
+}
+```
+
+**Security Notes**:
+- Requires `super_admin` role
+- All operations are logged in security events
+- Migrates plaintext TOTP secrets to AES-256-GCM encrypted format
+- Safe to run multiple times (skips already encrypted secrets)
+
+---
+
+## 8. OAuth 2.0 Authorization
+
 
 ### 7.1 Authorization Endpoint
 
@@ -798,6 +916,159 @@ https://myapp.com/callback?
 ```
 
 **Error Response**: Redirect with error
+
+---
+
+### 7.2 Get OAuth Client Information
+
+Get public information about an OAuth client.
+
+**Endpoint**: `GET /oauth/clients/:clientId`
+**Authentication**: None
+
+**Response**: `200 OK`
+```json
+{
+  "clientId": "my-app",
+  "name": "My Application",
+  "description": "My OAuth client application",
+  "logoUrl": "https://...",
+  "homepageUrl": "https://myapp.com",
+  "privacyPolicyUrl": "https://myapp.com/privacy",
+  "termsOfServiceUrl": "https://myapp.com/terms"
+}
+```
+
+**Error Responses**:
+- `404 Not Found` - Client not found
+
+---
+
+### 7.3 Create OAuth Client
+
+Create a new OAuth client (requires authentication).
+
+**Endpoint**: `POST /oauth/clients`
+**Authentication**: JWT Required
+
+**Request Body**:
+```json
+{
+  "name": "My Application",
+  "description": "My OAuth client application",
+  "redirectUris": ["https://myapp.com/callback"],
+  "allowedScopes": ["openid", "profile", "email"],
+  "grantTypes": ["authorization_code", "refresh_token"]
+}
+```
+
+**Response**: `201 Created`
+```json
+{
+  "clientId": "generated-client-id",
+  "clientSecret": "generated-client-secret",
+  "name": "My Application",
+  "redirectUris": ["https://myapp.com/callback"],
+  "allowedScopes": ["openid", "profile", "email"],
+  "grantTypes": ["authorization_code", "refresh_token"],
+  "createdAt": "2025-01-20T14:22:00Z"
+}
+```
+
+**Security Notes**:
+- Client secret is only shown once during creation
+- Store the client secret securely
+- Client secret is bcrypt hashed in database
+
+---
+
+## 8. Discovery & Keys
+
+
+### 8.1 OpenID Configuration
+
+Get OpenID Connect discovery document.
+
+**Endpoint**: `GET /.well-known/openid-configuration`
+**Authentication**: None
+
+**Response**: `200 OK`
+```json
+{
+  "issuer": "http://localhost:3001",
+  "authorization_endpoint": "http://localhost:3001/oauth/authorize",
+  "token_endpoint": "http://localhost:3001/oauth/token",
+  "userinfo_endpoint": "http://localhost:3001/oauth/userinfo",
+  "jwks_uri": "http://localhost:3001/oauth/.well-known/jwks.json",
+  "revocation_endpoint": "http://localhost:3001/oauth/revoke",
+  "introspection_endpoint": "http://localhost:3001/oauth/introspect",
+  "device_authorization_endpoint": "http://localhost:3001/oauth/device_authorization",
+  "scopes_supported": [
+    "openid",
+    "profile",
+    "email",
+    "read",
+    "write"
+  ],
+  "response_types_supported": [
+    "code"
+  ],
+  "grant_types_supported": [
+    "authorization_code",
+    "client_credentials",
+    "refresh_token",
+    "urn:ietf:params:oauth:grant-type:device_code",
+    "urn:ietf:params:oauth:grant-type:jwt-bearer"
+  ],
+  "token_endpoint_auth_methods_supported": [
+    "client_secret_post",
+    "client_secret_basic",
+    "private_key_jwt"
+  ],
+  "code_challenge_methods_supported": [
+    "plain",
+    "S256"
+  ],
+  "subject_types_supported": [
+    "public"
+  ],
+  "id_token_signing_alg_values_supported": [
+    "RS256"
+  ],
+  "revocation_endpoint_auth_methods_supported": [
+    "client_secret_post",
+    "client_secret_basic"
+  ],
+  "introspection_endpoint_auth_methods_supported": [
+    "client_secret_post",
+    "client_secret_basic"
+  ]
+}
+```
+
+### 8.2 JSON Web Key Set (JWKS)
+
+Get public keys for verifying JWT signatures.
+
+**Endpoint**: `GET /.well-known/jwks.json`
+**Authentication**: None
+
+**Response**: `200 OK`
+```json
+{
+  "keys": [
+    {
+      "kty": "RSA",
+      "use": "sig",
+      "kid": "key-1",
+      "alg": "PS256",
+      "n": "base64url_encoded_modulus",
+      "e": "AQAB"
+    }
+  ]
+}
+```
+
 ```
 https://myapp.com/callback?
   error=invalid_request&
