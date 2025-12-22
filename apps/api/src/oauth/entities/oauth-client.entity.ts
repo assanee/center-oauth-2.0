@@ -26,16 +26,16 @@ export class OAuthClient {
   })
   clientType: 'public' | 'confidential';
 
-  @Column('simple-array')
+  @Column('text', { array: true })
   grantTypes: string[];
 
-  @Column('simple-array')
+  @Column('text', { array: true })
   redirectUris: string[];
 
-  @Column('simple-array')
+  @Column('text', { array: true })
   allowedScopes: string[];
 
-  @Column('simple-array')
+  @Column('text', { array: true })
   defaultScopes: string[];
 
   @Column({ type: 'int', default: 3600 })
