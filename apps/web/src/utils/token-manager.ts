@@ -87,16 +87,24 @@ class TokenManager {
     }
 
     // Check if token is expired or will expire soon
-    if (this.isExpired(accessToken)) {
-      console.log('🔄 Access token expired, refreshing...');
-      await this.refreshTokens();
-      return this.getAccessToken();
-    }
+    if (this.isExpired(accessToken) || this.willExpireSoon(accessToken)) {
+      const reason = this.isExpired(accessToken) ? 'expired' : 'expiring soon';
+      console.log(`🔄 Access token ${reason}, refreshing...`);
 
-    if (this.willExpireSoon(accessToken)) {
-      console.log('🔄 Access token expiring soon, proactive refresh...');
-      await this.refreshTokens();
-      return this.getAccessToken();
+      // If no refresh token is available, clear stale tokens and return null
+      if (!this.getRefreshToken()) {
+        console.log('⚠️ No refresh token available, clearing stale access token');
+        this.clearTokens();
+        return null;
+      }
+
+      try {
+        await this.refreshTokens();
+        return this.getAccessToken();
+      } catch {
+        // Refresh failed — tokens are already cleared by performRefresh
+        return null;
+      }
     }
 
     return accessToken;
